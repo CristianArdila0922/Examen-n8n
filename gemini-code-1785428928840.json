@@ -1,0 +1,2264 @@
+{
+  "name": "DeliveryBot - Workflow Completo con Puntos de Lealtad",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message",
+          "callback_query"
+        ],
+        "additionalFields": {}
+      },
+      "id": "a8537d71-5088-4b3d-bc31-7303175fdbad",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        464,
+        240
+      ],
+      "webhookId": "46244be9-00e5-41c6-bc4d-3bd5d0717caa",
+      "credentials": {
+        "telegramApi": {
+          "id": "NBqaHTsdqmV9DmdO",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const update = $input.first().json;\nlet chatId, telegramId, text, callbackData, firstName, username, isCallback;\n\nif (update.callback_query) {\n  isCallback = true;\n  callbackData = update.callback_query.data;\n  chatId = update.callback_query.message.chat.id;\n  telegramId = update.callback_query.from.id;\n  firstName = update.callback_query.from.first_name || '';\n  username = update.callback_query.from.username || '';\n  text = '';\n} else if (update.message) {\n  isCallback = false;\n  text = update.message.text || '';\n  chatId = update.message.chat.id;\n  telegramId = update.message.from.id;\n  firstName = update.message.from.first_name || '';\n  username = update.message.from.username || '';\n  callbackData = '';\n} else {\n  throw new Error('Update de Telegram no reconocido');\n}\n\nconst cmd = isCallback ? callbackData : text.trim().toLowerCase();\nlet comando = 'default';\n\nif (cmd === '/start' || cmd === '/menu' || cmd === 'volver_menu') comando = 'menu';\nelse if (cmd.startsWith('cat_')) comando = 'categoria';\nelse if (cmd.startsWith('add_')) comando = 'agregar';\nelse if (cmd === '/carrito' || cmd === 'ver_carrito') comando = 'carrito';\nelse if (cmd === 'confirmar_pedido') comando = 'confirmar';\nelse if (cmd === 'cancelar_pedido') comando = 'menu';\nelse if (cmd === '/estado') comando = 'estado';\nelse if (cmd === '/puntos' || cmd === 'ver_puntos' || cmd.includes('puntos') || cmd.startsWith('4')) comando = 'puntos';\nelse if (cmd.startsWith('admin_')) comando = 'admin';\nelse if (cmd === '/ayuda' || cmd === 'help') comando = 'ayuda';\n\nreturn [{\n  json: { chatId, telegramId: String(telegramId), text, callbackData, firstName, username, isCallback, comando }\n}];"
+      },
+      "id": "25c204cd-840c-496b-92e0-116dedf0c7b3",
+      "name": "Parsear Update",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        688,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA",
+          "mode": "list",
+          "cachedResultName": "DeliveryBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1151010587,
+          "mode": "list",
+          "cachedResultName": "USUARIOS",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit#gid=1151010587"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "telegram_id",
+              "lookupValue": "={{ $json.telegramId }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "63fa2565-f590-4e18-a4df-7bbc774b78e1",
+      "name": "Buscar Usuario",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        896,
+        240
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "338G5YzRpZsYUKWc",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Telegram Trigger').item.json.message.from.first_name }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists"
+              },
+              "id": "7c3e74fe-3aef-4eeb-92ac-10f7fc5bbf3e"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "cb18003d-ce65-4d74-843c-90ee37dd68e2",
+      "name": "Usuario Existe",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.comando }}",
+                    "rightValue": "menu",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "83060a47-d3c6-4a6c-bad5-60db59b021ed"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.comando }}",
+                    "rightValue": "categoria",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "ef105eb2-c800-4bb9-9acc-571f8cf34bdc"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.comando }}",
+                    "rightValue": "agregar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "556d4939-93de-460d-a8f7-650846a995e4"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.comando }}",
+                    "rightValue": "carrito",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "cdb294de-6fb6-441a-91cc-9faed79bb195"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.comando }}",
+                    "rightValue": "confirmar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "c7eeab07-a040-4dc4-b9b6-743c6cf68647"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.comando }}",
+                    "rightValue": "estado",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "ebfc914c-b81a-4d54-ab8e-d3fb938609b6"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.comando }}",
+                    "rightValue": "admin",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "eeafe4dc-5ccf-427c-841e-9781403f0d18"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.comando }}",
+                    "rightValue": "ayuda",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "67c514b4-b616-48d5-8b47-e8fee858427d"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.comando }}",
+                    "rightValue": "default",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "c32140a7-1362-43ff-975d-e4a9de635d61"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.comando }}",
+                    "rightValue": "puntos",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "42e23b6a-05fe-41fb-b252-88577dc9e8ac"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "573d750e-4a4a-41bc-8fa3-a3846aba8b3a",
+      "name": "Router Comandos",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1568,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA",
+          "mode": "list",
+          "cachedResultName": "DeliveryBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "MENU",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "798c45dc-91c9-4be4-be29-885e8c1ce7fb",
+      "name": "Leer Menu",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1824,
+        -272
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "338G5YzRpZsYUKWc",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Parsear Update').item.json.chatId }}",
+        "text": "=¡Qué más, {{ $('Parsear Update').item.json.firstName }}! 👋🔥 Bienvenido a la Cafetería. ¿En qué te podemos colaborar hoy? Selecciona una opción del menú:",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "1. Leer menú",
+                    "additionalFields": {
+                      "callback_data": "menu"
+                    }
+                  },
+                  {
+                    "text": "2. Ver carrito",
+                    "additionalFields": {
+                      "callback_data": "carrito"
+                    }
+                  },
+                  {
+                    "text": "3. Estado pedido",
+                    "additionalFields": {
+                      "callback_data": "estado"
+                    }
+                  },
+                  {
+                    "text": "🏆 4. Ver mis Puntos",
+                    "additionalFields": {
+                      "callback_data": "ver_puntos"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "a2719446-2e0c-46af-b04a-62a98ed36015",
+      "name": "Enviar Menu",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1344,
+        272
+      ],
+      "webhookId": "6558ee1c-3e73-47f1-b97c-37b774f09bf1",
+      "credentials": {
+        "telegramApi": {
+          "id": "NBqaHTsdqmV9DmdO",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA",
+          "mode": "list",
+          "cachedResultName": "DeliveryBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "MENU",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "descripcion"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "527129d2-29df-42cc-b6b3-988354a81738",
+      "name": "Leer Productos Categoria",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1824,
+        -112
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "338G5YzRpZsYUKWc",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const cbData = $('Parsear Update').first().json.callbackData;\nconst categoria = cbData.replace('cat_', '');\nconst rows = $input.all().map(i => i.json).filter(r => (r.categoria || '').toLowerCase() === categoria && Number(r.stock) > 0);\n\nif (rows.length === 0) {\n  return [{ json: {\n    chatId: $('Parsear Update').first().json.chatId,\n    texto: 'No hay productos disponibles en esta categoria por el momento.',\n    botones: JSON.stringify({ inline_keyboard: [[{ text: '⬅️ Volver al menu', callback_data: 'volver_menu' }]] })\n  }}];\n}\n\nconst buttons = rows.map(r => ([{ text: `${r.nombre} - $${r.precio}`, callback_data: 'add_' + r.id_producto }]));\nbuttons.push([{ text: '🛒 Ver carrito', callback_data: 'ver_carrito' }]);\nbuttons.push([{ text: '⬅️ Volver al menu', callback_data: 'volver_menu' }]);\n\nreturn [{ json: {\n  chatId: $('Parsear Update').first().json.chatId,\n  texto: `Productos disponibles:\\n\\n` + rows.map(r => `• ${r.nombre} - $${r.precio}\\n${r.descripcion || ''}`).join('\\n\\n'),\n  botones: JSON.stringify({ inline_keyboard: buttons })\n}}];"
+      },
+      "id": "6753272b-8623-4d20-81ae-c620d180203c",
+      "name": "Formatear Productos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2048,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.texto }}",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "47d1c746-3e14-4d21-9162-f14a458ea858",
+      "name": "Enviar Productos",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2256,
+        -112
+      ],
+      "webhookId": "457cf445-61b1-43c4-be6b-4409d8036c8d",
+      "credentials": {
+        "telegramApi": {
+          "id": "NBqaHTsdqmV9DmdO",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA",
+          "mode": "list",
+          "cachedResultName": "DeliveryBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "MENU",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Nombre"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "df77219b-1bab-4e9f-a16c-8f7c8f62e8cf",
+      "name": "Buscar Producto",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1824,
+        48
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "338G5YzRpZsYUKWc",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ Number($json.stock) }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "33769ef9-a6f3-400f-8706-f5b62dff739c",
+      "name": "Hay Stock",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2048,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Parsear Update').first().json.chatId }}",
+        "text": "Lo sentimos, ese producto no tiene stock disponible en este momento.",
+        "additionalFields": {}
+      },
+      "id": "862cf8b1-cf1f-44bb-bfc1-9cd452625607",
+      "name": "Sin Stock",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2256,
+        208
+      ],
+      "webhookId": "85f5621b-bbd6-4f8e-ae31-58e2acfa778e",
+      "credentials": {
+        "telegramApi": {
+          "id": "NBqaHTsdqmV9DmdO",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA",
+          "mode": "list",
+          "cachedResultName": "DeliveryBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "MENU",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "163e4815-f432-4d9a-af1d-691ca0c66e99",
+      "name": "Leer Sesion Agregar",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2256,
+        48
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "338G5YzRpZsYUKWc",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const producto = $('Buscar Producto').first().json;\nconst sesionRows = $input.all().map(i => i.json);\nconst telegramId = $('Parsear Update').first().json.telegramId;\n\nlet carrito = [];\nif (sesionRows.length > 0 && sesionRows[0].carrito_temporal) {\n  try { carrito = JSON.parse(sesionRows[0].carrito_temporal); } catch (e) { carrito = []; }\n}\n\nconst existente = carrito.find(i => i.id_producto === producto.id_producto);\nif (existente) {\n  existente.cantidad += 1;\n} else {\n  carrito.push({ id_producto: producto.id_producto, nombre: producto.nombre, precio: Number(producto.precio), cantidad: 1 });\n}\n\nconst totalItems = carrito.reduce((s, i) => s + i.cantidad, 0);\nconst totalPago = carrito.reduce((s, i) => s + (i.precio * i.cantidad), 0);\n\nreturn [{ json: {\n  telegramId,\n  carritoJson: JSON.stringify(carrito),\n  resumenTexto: `✅ Agregado: ${producto.nombre}\\n\\nLlevas ${totalItems} producto(s). Total: $${totalPago.toFixed(2)}`,\n  sesionExiste: sesionRows.length > 0\n}}];"
+      },
+      "id": "8549864a-cd88-4b80-8e07-b10139230ef8",
+      "name": "Actualizar Carrito",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2480,
+        -32
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA",
+          "mode": "list",
+          "cachedResultName": "DeliveryBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "SESSIONS",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "e8d18bbf-3373-42ab-9347-643e3ba080cf",
+      "name": "Guardar Sesion",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2704,
+        -32
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "338G5YzRpZsYUKWc",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Parsear Update').first().json.chatId }}",
+        "text": "={{ $('Actualizar Carrito').first().json.resumenTexto }}",
+        "additionalFields": {}
+      },
+      "id": "c5871cf7-60f4-4e1f-b800-1bbf265da19f",
+      "name": "Confirmar Agregado",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2928,
+        -32
+      ],
+      "webhookId": "495ec65b-3e95-49b6-aa5c-f9597fdbb551",
+      "credentials": {
+        "telegramApi": {
+          "id": "NBqaHTsdqmV9DmdO",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA",
+          "mode": "list",
+          "cachedResultName": "DeliveryBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 760726665,
+          "mode": "list",
+          "cachedResultName": "PEDIDOS",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit#gid=760726665"
+        },
+        "options": {}
+      },
+      "id": "ca438f5c-f8cc-41ae-89a4-f4d57dbbf6df",
+      "name": "Leer Sesion Carrito",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1824,
+        208
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "338G5YzRpZsYUKWc",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json);\nconst chatId = $('Parsear Update').first().json.chatId;\n\nlet carrito = [];\nif (rows.length > 0 && rows[0].carrito_temporal) {\n  try { carrito = JSON.parse(rows[0].carrito_temporal); } catch (e) { carrito = []; }\n}\n\nif (carrito.length === 0) {\n  return [{ json: {\n    chatId,\n    texto: 'Tu carrito esta vacio. Usa /menu para empezar a pedir.',\n    botones: JSON.stringify({ inline_keyboard: [[{ text: '📋 Ver menu', callback_data: 'volver_menu' }]] })\n  }}];\n}\n\nconst total = carrito.reduce((s, i) => s + (i.precio * i.cantidad), 0);\nconst detalle = carrito.map(i => `• ${i.cantidad}x ${i.nombre} - $${(i.precio * i.cantidad).toFixed(2)}`).join('\\n');\n\nreturn [{ json: {\n  chatId,\n  texto: `🛒 *Tu carrito:*\\n\\n${detalle}\\n\\n*Total: $${total.toFixed(2)}*\\n\\nConfirmas el pedido?`,\n  botones: JSON.stringify({ inline_keyboard: [[{ text: '✅ Confirmar pedido', callback_data: 'confirmar_pedido' }],[{ text: '➕ Seguir comprando', callback_data: 'volver_menu' }]] })\n}}];"
+      },
+      "id": "67afaf85-9781-44b9-9386-16ab02a0a94f",
+      "name": "Calcular Total",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2048,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.texto }}",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "9edb18ba-3395-4b6e-b386-00cbc065f826",
+      "name": "Enviar Resumen Carrito",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2256,
+        368
+      ],
+      "webhookId": "8f851e1d-c9c4-4a42-b5d3-8527919cd8b9",
+      "credentials": {
+        "telegramApi": {
+          "id": "NBqaHTsdqmV9DmdO",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA",
+          "mode": "list",
+          "cachedResultName": "DeliveryBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1761549917,
+          "mode": "list",
+          "cachedResultName": "SESSIONS",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit#gid=1761549917"
+        },
+        "options": {}
+      },
+      "id": "ecf270da-b0c6-445c-b7af-c0c0597d8af1",
+      "name": "Leer Sesion Confirmar",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1824,
+        384
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "338G5YzRpZsYUKWc",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA",
+          "mode": "list",
+          "cachedResultName": "DeliveryBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1761549917,
+          "mode": "list",
+          "cachedResultName": "SESSIONS",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit#gid=1761549917"
+        },
+        "options": {}
+      },
+      "id": "29e8508f-1556-4665-ae60-b8bc904dd971",
+      "name": "Leer Menu Validacion",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2048,
+        384
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "338G5YzRpZsYUKWc",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const sesionRows = $('Leer Sesion Confirmar').all().map(i => i.json);\nconst menuRows = $input.all().map(i => i.json);\nconst telegramId = $('Parsear Update').first().json.telegramId;\nconst chatId = $('Parsear Update').first().json.chatId;\n\nlet carrito = [];\nif (sesionRows.length > 0 && sesionRows[0].carrito_temporal) {\n  try { carrito = JSON.parse(sesionRows[0].carrito_temporal); } catch (e) { carrito = []; }\n}\n\nif (carrito.length === 0) {\n  return [{ json: { ok: false, chatId, texto: 'Tu carrito esta vacio, no hay nada que confirmar.' } }];\n}\n\nlet stockOk = true;\nlet itemsFaltantes = [];\nfor (const item of carrito) {\n  const prod = menuRows.find(m => m.id_producto === item.id_producto);\n  if (!prod || Number(prod.stock) < item.cantidad) {\n    stockOk = false;\n    itemsFaltantes.push(item.nombre);\n  }\n}\n\nif (!stockOk) {\n  return [{ json: { ok: false, chatId, texto: `Lo sentimos, ya no hay stock suficiente de: ${itemsFaltantes.join(', ')}. Ajusta tu carrito.` } }];\n}\n\nconst total = carrito.reduce((s, i) => s + (i.precio * i.cantidad), 0);\nconst idPedido = 'PED-' + Date.now();\nconst fecha = new Date().toISOString().split('T')[0];\nconst hora = new Date().toTimeString().split(' ')[0];\n\nconst stockActualizado = carrito.map(item => {\n  const prod = menuRows.find(m => m.id_producto === item.id_producto);\n  return { id_producto: item.id_producto, nuevoStock: Number(prod.stock) - item.cantidad };\n});\n\nreturn [{ json: {\n  ok: true,\n  chatId,\n  telegramId,\n  idPedido,\n  fecha,\n  hora,\n  total,\n  detallesPedido: JSON.stringify(carrito),\n  stockActualizado,\n  textoResumen: carrito.map(i => `${i.cantidad}x ${i.nombre}`).join(', ')\n} }];"
+      },
+      "id": "0f4a17a3-fca0-4ba7-a7eb-c9f198600c79",
+      "name": "Generar Pedido y Validar Stock",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2256,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1bf0362e-6a89-47d6-81fd-8504dcaa047d",
+      "name": "Stock Suficiente",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2480,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.texto }}",
+        "additionalFields": {}
+      },
+      "id": "a8daf156-1929-44ab-8092-d1f1089dfcf3",
+      "name": "Pedido Cancelado Stock",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2704,
+        496
+      ],
+      "webhookId": "582e4f1b-6410-49db-9ee0-a733a22de864",
+      "credentials": {
+        "telegramApi": {
+          "id": "NBqaHTsdqmV9DmdO",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "1cc9f161-dbd5-4c0d-9b99-2c5e2f2d9c16",
+      "name": "Loop Descuento Stock",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2704,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA",
+          "mode": "list",
+          "cachedResultName": "DeliveryBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "MENU",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id_producto": "={{ $json.id_producto }}",
+            "stock": "={{ $json.nuevoStock }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "2e4ac27a-4154-4878-a983-e5ef62669845",
+      "name": "Descontar Stock Producto",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2928,
+        288
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "338G5YzRpZsYUKWc",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA",
+          "mode": "list",
+          "cachedResultName": "DeliveryBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 760726665,
+          "mode": "list",
+          "cachedResultName": "PEDIDOS",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit#gid=760726665"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id_pedido": "={{ $('Generar Pedido y Validar Stock').first().json.idPedido }}",
+            "id_usuario": "={{ $('Generar Pedido y Validar Stock').first().json.telegramId }}",
+            "detalles_pedido": "={{ $('Generar Pedido y Validar Stock').first().json.detallesPedido }}",
+            "total_pago": "={{ $('Generar Pedido y Validar Stock').first().json.total }}",
+            "estado": "Recibido",
+            "fecha": "={{ $('Generar Pedido y Validar Stock').first().json.fecha }}",
+            "hora": "={{ $('Generar Pedido y Validar Stock').first().json.hora }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "09e4f41e-f93e-4047-b567-573dc966b06e",
+      "name": "Guardar Pedido",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2944,
+        528
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "338G5YzRpZsYUKWc",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "documentId": {
+          "__rl": true,
+          "value": "1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA",
+          "mode": "list",
+          "cachedResultName": "DeliveryBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 760726665,
+          "mode": "list",
+          "cachedResultName": "PEDIDOS",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit#gid=760726665"
+        }
+      },
+      "id": "32b71109-8050-4059-b98c-121a2f796a64",
+      "name": "Limpiar Carrito",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3136,
+        464
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "338G5YzRpZsYUKWc",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Generar Pedido y Validar Stock').first().json.chatId }}",
+        "text": "=✅ *Pedido confirmado*\\n\\nNumero de orden: `{{ $('Generar Pedido y Validar Stock').first().json.idPedido }}`\\nTotal: ${{ $('Generar Pedido y Validar Stock').first().json.total }}\\nEstado: Recibido\\n\\nUsa /estado para hacer seguimiento de tu pedido.",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "43b25dce-83a1-4f83-839f-3a59d046040e",
+      "name": "Confirmacion Usuario",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3360,
+        400
+      ],
+      "webhookId": "a35e28c6-04d5-4707-9641-2e2f6b5e3c63",
+      "credentials": {
+        "telegramApi": {
+          "id": "NBqaHTsdqmV9DmdO",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "TU_CHAT_ID_DE_COCINA_ADMIN",
+        "text": "=🔔 *Nuevo pedido entrante*\\n\\nOrden: `{{ $('Generar Pedido y Validar Stock').first().json.idPedido }}`\\nCliente: {{ $('Parsear Update').first().json.firstName }}\\nDetalle: {{ $('Generar Pedido y Validar Stock').first().json.textoResumen }}\\nTotal: ${{ $('Generar Pedido y Validar Stock').first().json.total }}",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "18d06845-d94a-41c7-b5ba-8d1761b1694f",
+      "name": "Notificar Cocina",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3360,
+        544
+      ],
+      "webhookId": "1549f15c-c7a0-412a-9258-8445a5aa4d65",
+      "credentials": {
+        "telegramApi": {
+          "id": "NBqaHTsdqmV9DmdO",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "calc_pts_1",
+              "name": "nuevosPuntos",
+              "value": "={{ Math.floor($('Generar Pedido y Validar Stock').first().json.total / 5) }}",
+              "type": "number"
+            },
+            {
+              "id": "calc_pts_2",
+              "name": "telegram_id",
+              "value": "={{ $('Generar Pedido y Validar Stock').first().json.telegramId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7d38415b-2b01-4d02-97b0-464473ddf2d9",
+      "name": "Calcular Puntos Ganados",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3360,
+        688
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA",
+          "mode": "list",
+          "cachedResultName": "DeliveryBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1151010587,
+          "mode": "list",
+          "cachedResultName": "USUARIOS",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit#gid=1151010587"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "telegram_id",
+              "lookupValue": "={{ $('Generar Pedido y Validar Stock').first().json.telegramId }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a2f220a5-57aa-4379-b40d-b7a463c7d380",
+      "name": "Buscar Usuario Puntos Actuales",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3584,
+        688
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "338G5YzRpZsYUKWc",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "sum_pts_1",
+              "name": "puntosTotales",
+              "value": "={{ Number($json.puntos_lealtad || 0) + Number($('Calcular Puntos Ganados').first().json.nuevosPuntos) }}",
+              "type": "number"
+            },
+            {
+              "id": "sum_pts_2",
+              "name": "telegram_id",
+              "value": "={{ $('Generar Pedido y Validar Stock').first().json.telegramId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4448dbac-1fd6-4bc0-9066-c172da49bb6b",
+      "name": "Sumar Puntos",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3808,
+        688
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA",
+          "mode": "list",
+          "cachedResultName": "DeliveryBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1151010587,
+          "mode": "list",
+          "cachedResultName": "USUARIOS",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit#gid=1151010587"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "telegram_id": "={{ $json.telegram_id }}",
+            "puntos_lealtad": "={{ $json.puntosTotales }}"
+          },
+          "matchingColumns": [
+            "telegram_id"
+          ]
+        },
+        "options": {}
+      },
+      "id": "4d3f081b-1025-448e-a53a-f824e410d9b7",
+      "name": "Actualizar Puntos Usuario",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        4032,
+        688
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "338G5YzRpZsYUKWc",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const update = $('Parsear Update').first().json;\nconst usuario = $('Buscar Usuario').first().json || {};\nconst nombre = update.firstName || usuario.nombre_completo || 'Cliente';\nconst puntos = usuario.puntos_lealtad || 0;\n\nreturn [{\n  json: {\n    chatId: update.chatId,\n    texto: `Hola ${nombre}, actualmente tienes 🏆 ${puntos} puntos acumulados. ¡Sigue comprando para canjear premios!`\n  }\n}];"
+      },
+      "id": "c78882a3-50c1-4d63-afb1-86607d391f44",
+      "name": "Formatear Puntos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1824,
+        1344
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.texto }}",
+        "additionalFields": {}
+      },
+      "id": "cf5abc28-b9a9-45cf-818c-ad6bdab09981",
+      "name": "Enviar Puntos",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2048,
+        1344
+      ],
+      "webhookId": "7a8b9c0d-1e2f-3a4b-5c6d-7e8f9a0b1c2d",
+      "credentials": {
+        "telegramApi": {
+          "id": "NBqaHTsdqmV9DmdO",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA",
+          "mode": "list",
+          "cachedResultName": "DeliveryBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 760726665,
+          "mode": "list",
+          "cachedResultName": "PEDIDOS",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit#gid=760726665"
+        },
+        "options": {}
+      },
+      "id": "d16da0d9-9012-4ac6-a4af-a7ae54404d78",
+      "name": "Buscar Pedidos Usuario",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1824,
+        576
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "338G5YzRpZsYUKWc",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json);\nconst chatId = $('Parsear Update').first().json.chatId;\n\nif (rows.length === 0) {\n  return [{ json: { chatId, texto: 'Aun no tienes pedidos registrados. Usa /menu para hacer uno.' } }];\n}\n\nconst emojis = { 'Recibido': '📥', 'Preparacion': '👨‍🍳', 'Encamino': '🛵', 'Entregado': '✅' };\nconst ultimo = rows[rows.length - 1];\nconst emoji = emojis[ultimo.estado] || '📦';\n\nreturn [{ json: {\n  chatId,\n  texto: `${emoji} *Estado de tu ultimo pedido*\\n\\nOrden: ${ultimo.id_pedido}\\nEstado actual: ${ultimo.estado}\\nTotal: $${ultimo.total_pago}\\nFecha: ${ultimo.fecha} ${ultimo.hora}`\n}}];"
+      },
+      "id": "158b44b5-6c08-45e5-80e8-190db9000318",
+      "name": "Formatear Estado",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2048,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.texto }}",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "3c85bc0e-b21b-4f77-a62f-0d674c42637b",
+      "name": "Enviar Estado",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2256,
+        688
+      ],
+      "webhookId": "e7873109-089c-40c6-aeb6-8b76e43d0dee",
+      "credentials": {
+        "telegramApi": {
+          "id": "NBqaHTsdqmV9DmdO",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.chatId }}",
+              "rightValue": "TU_CHAT_ID_DE_COCINA_ADMIN",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "08aae987-f4ab-4bd4-9176-15aa9fcbe816",
+      "name": "Es Admin",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1824,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "No tienes permisos para realizar esta accion.",
+        "additionalFields": {}
+      },
+      "id": "77122a32-7f0c-4734-bb48-3eda06575390",
+      "name": "No Autorizado",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2048,
+        944
+      ],
+      "webhookId": "99d6f78d-7974-457d-9a3a-3b59e00331d8",
+      "credentials": {
+        "telegramApi": {
+          "id": "NBqaHTsdqmV9DmdO",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const cb = $('Parsear Update').first().json.callbackData;\nconst parts = cb.split('_');\nconst idPedido = parts[1] + '-' + parts[2];\nconst nuevoEstado = parts[3];\nreturn [{ json: { idPedido, nuevoEstado } }];"
+      },
+      "id": "d5f4fb5c-fd5c-48ce-ad28-2867f7e075d8",
+      "name": "Parsear Callback Admin",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2048,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "mode": "id",
+          "value": "TU_SPREADSHEET_ID_AQUI"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "PEDIDOS",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "f5fce868-489b-441b-89d8-f93fbead9622",
+      "name": "Actualizar Estado Pedido",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2256,
+        864
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "338G5YzRpZsYUKWc",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA",
+          "mode": "list",
+          "cachedResultName": "DeliveryBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 760726665,
+          "mode": "list",
+          "cachedResultName": "PEDIDOS",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit#gid=760726665"
+        },
+        "options": {}
+      },
+      "id": "5dead285-96d6-4f1e-92ae-45fe818661aa",
+      "name": "Buscar Pedido Actualizado",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2480,
+        768
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "338G5YzRpZsYUKWc",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.id_usuario }}",
+        "text": "=📦 Tu pedido `{{ $json.id_pedido }}` cambio de estado a: *{{ $json.estado }}*",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "eb94f393-cf7f-42a0-b94c-217b0a574bf9",
+      "name": "Notificar Cliente Estado",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2704,
+        688
+      ],
+      "webhookId": "daa31f70-8132-4c09-9c22-de7048b3440c",
+      "credentials": {
+        "telegramApi": {
+          "id": "NBqaHTsdqmV9DmdO",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Parsear Update').first().json.chatId }}",
+        "text": "Estado del pedido actualizado correctamente.",
+        "additionalFields": {}
+      },
+      "id": "c2e2a70e-3d6f-42ef-b248-0f8888daca9e",
+      "name": "Confirmar Admin",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2704,
+        864
+      ],
+      "webhookId": "93ada587-266c-481b-a914-4845b9ebb5a3",
+      "credentials": {
+        "telegramApi": {
+          "id": "NBqaHTsdqmV9DmdO",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "=📖 *Ayuda de DeliveryBot*\\n\\n/menu - Ver el menu de la cafeteria\\n/carrito - Ver tu carrito actual\\n/puntos - Consultar tus puntos acumulados\\n/estado - Consultar el estado de tu ultimo pedido\\n/ayuda - Ver este mensaje",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "05e281d4-5c14-45a0-9ccf-8a9a34d70f39",
+      "name": "Enviar Ayuda",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1824,
+        960
+      ],
+      "webhookId": "92ad14db-e146-4c85-9a29-d05c227d614b",
+      "credentials": {
+        "telegramApi": {
+          "id": "NBqaHTsdqmV9DmdO",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "No entendi ese comando. Usa /ayuda para ver las opciones disponibles.",
+        "additionalFields": {}
+      },
+      "id": "0cd1c070-f0f1-4258-878d-f00139e6d59b",
+      "name": "Comando No Reconocido",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1824,
+        1152
+      ],
+      "webhookId": "9b79babc-0779-41fc-838f-23ba36434a46",
+      "credentials": {
+        "telegramApi": {
+          "id": "NBqaHTsdqmV9DmdO",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 20 * * *"
+            }
+          ]
+        }
+      },
+      "id": "2aa81273-4623-426f-bc80-fdfb8b85410f",
+      "name": "Schedule Trigger Diario",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        464,
+        1456
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA",
+          "mode": "list",
+          "cachedResultName": "DeliveryBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 760726665,
+          "mode": "list",
+          "cachedResultName": "PEDIDOS",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit#gid=760726665"
+        },
+        "options": {}
+      },
+      "id": "581f731a-d937-46d3-bdd8-782ba71d5529",
+      "name": "Leer Pedidos",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        688,
+        1456
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "338G5YzRpZsYUKWc",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json);\nconst hoy = new Date().toISOString().split('T')[0];\nconst pedidosHoy = rows.filter(r => r.fecha === hoy);\n\nif (pedidosHoy.length === 0) {\n  return [{ json: {\n    fecha: hoy,\n    totalVendido: 0,\n    cantidadPedidos: 0,\n    productoEstrella: 'N/A',\n    horaPico: 'N/A',\n    textoReporte: `No se registraron pedidos el dia ${hoy}.`\n  }}];\n}\n\nconst totalVendido = pedidosHoy.reduce((s, p) => s + Number(p.total_pago || 0), 0);\n\nconst conteoProductos = {};\nconst conteoHoras = {};\n\nfor (const p of pedidosHoy) {\n  let detalle = [];\n  try { detalle = JSON.parse(p.detalles_pedido); } catch (e) { detalle = []; }\n  for (const item of detalle) {\n    conteoProductos[item.nombre] = (conteoProductos[item.nombre] || 0) + item.cantidad;\n  }\n  const horaKey = (p.hora || '00:00:00').split(':')[0] + ':00';\n  conteoHoras[horaKey] = (conteoHoras[horaKey] || 0) + 1;\n}\n\nconst productoEstrella = Object.entries(conteoProductos).sort((a, b) => b[1] - a[1])[0];\nconst horaPico = Object.entries(conteoHoras).sort((a, b) => b[1] - a[1])[0];\n\nconst textoReporte = `Reporte diario ${hoy}\\n\\n` +\n  `Total vendido: $${totalVendido.toFixed(2)}\\n` +\n  `Pedidos totales: ${pedidosHoy.length}\\n` +\n  `Producto estrella: ${productoEstrella ? productoEstrella[0] + ' (' + productoEstrella[1] + ' unid.)' : 'N/A'}\\n` +\n  `Hora pico: ${horaPico ? horaPico[0] + ' (' + horaPico[1] + ' pedidos)' : 'N/A'}`;\n\nreturn [{ json: {\n  fecha: hoy,\n  totalVendido,\n  cantidadPedidos: pedidosHoy.length,\n  productoEstrella: productoEstrella ? productoEstrella[0] : 'N/A',\n  horaPico: horaPico ? horaPico[0] : 'N/A',\n  textoReporte\n}}];"
+      },
+      "id": "447a4829-dd71-4aae-ac0e-b0febf287ef9",
+      "name": "Calcular Metricas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        1456
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA",
+          "mode": "list",
+          "cachedResultName": "DeliveryBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1761549917,
+          "mode": "list",
+          "cachedResultName": "SESSIONS",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TedZ-mDDXURh5OMOLtZirtBSluVl9qhDCFwKVOg5GjA/edit#gid=1761549917"
+        },
+        "options": {}
+      },
+      "id": "63d4e581-e837-46b5-9b22-d4b1a41c8e66",
+      "name": "Guardar Reporte",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        1456
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "338G5YzRpZsYUKWc",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "TU_CHAT_ID_DE_COCINA_ADMIN",
+        "text": "={{ $('Calcular Metricas').first().json.textoReporte }}",
+        "additionalFields": {}
+      },
+      "id": "d769835c-df8b-4cfc-bf6d-16ab72d937c8",
+      "name": "Enviar Reporte Admin",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1344,
+        1456
+      ],
+      "webhookId": "6dda7a63-51f1-490e-bd52-ebc44a1548cb",
+      "credentials": {
+        "telegramApi": {
+          "id": "NBqaHTsdqmV9DmdO",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Parsear Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parsear Update": {
+      "main": [
+        [
+          {
+            "node": "Buscar Usuario",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar Usuario": {
+      "main": [
+        [
+          {
+            "node": "Usuario Existe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Usuario Existe": {
+      "main": [
+        [
+          {
+            "node": "Enviar Menu",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Router Comandos": {
+      "main": [
+        [
+          {
+            "node": "Leer Menu",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Leer Productos Categoria",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Buscar Producto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Leer Sesion Carrito",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Leer Sesion Confirmar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Buscar Pedidos Usuario",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Es Admin",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enviar Ayuda",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Comando No Reconocido",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Formatear Puntos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer Menu": {
+      "main": [
+        []
+      ]
+    },
+    "Leer Productos Categoria": {
+      "main": [
+        [
+          {
+            "node": "Formatear Productos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatear Productos": {
+      "main": [
+        [
+          {
+            "node": "Enviar Productos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar Producto": {
+      "main": [
+        [
+          {
+            "node": "Hay Stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hay Stock": {
+      "main": [
+        [
+          {
+            "node": "Leer Sesion Agregar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sin Stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer Sesion Agregar": {
+      "main": [
+        [
+          {
+            "node": "Actualizar Carrito",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Actualizar Carrito": {
+      "main": [
+        [
+          {
+            "node": "Guardar Sesion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar Sesion": {
+      "main": [
+        [
+          {
+            "node": "Confirmar Agregado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer Sesion Carrito": {
+      "main": [
+        [
+          {
+            "node": "Calcular Total",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calcular Total": {
+      "main": [
+        [
+          {
+            "node": "Enviar Resumen Carrito",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer Sesion Confirmar": {
+      "main": [
+        [
+          {
+            "node": "Leer Menu Validacion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer Menu Validacion": {
+      "main": [
+        [
+          {
+            "node": "Generar Pedido y Validar Stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generar Pedido y Validar Stock": {
+      "main": [
+        [
+          {
+            "node": "Stock Suficiente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stock Suficiente": {
+      "main": [
+        [
+          {
+            "node": "Loop Descuento Stock",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pedido Cancelado Stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Descuento Stock": {
+      "main": [
+        [
+          {
+            "node": "Guardar Pedido",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Descontar Stock Producto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descontar Stock Producto": {
+      "main": [
+        [
+          {
+            "node": "Loop Descuento Stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar Pedido": {
+      "main": [
+        [
+          {
+            "node": "Limpiar Carrito",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limpiar Carrito": {
+      "main": [
+        [
+          {
+            "node": "Confirmacion Usuario",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notificar Cocina",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Calcular Puntos Ganados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calcular Puntos Ganados": {
+      "main": [
+        [
+          {
+            "node": "Buscar Usuario Puntos Actuales",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar Usuario Puntos Actuales": {
+      "main": [
+        [
+          {
+            "node": "Sumar Puntos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sumar Puntos": {
+      "main": [
+        [
+          {
+            "node": "Actualizar Puntos Usuario",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatear Puntos": {
+      "main": [
+        [
+          {
+            "node": "Enviar Puntos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar Pedidos Usuario": {
+      "main": [
+        [
+          {
+            "node": "Formatear Estado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatear Estado": {
+      "main": [
+        [
+          {
+            "node": "Enviar Estado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Es Admin": {
+      "main": [
+        [
+          {
+            "node": "Parsear Callback Admin",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Autorizado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parsear Callback Admin": {
+      "main": [
+        [
+          {
+            "node": "Actualizar Estado Pedido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Actualizar Estado Pedido": {
+      "main": [
+        [
+          {
+            "node": "Buscar Pedido Actualizado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar Pedido Actualizado": {
+      "main": [
+        [
+          {
+            "node": "Notificar Cliente Estado",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Confirmar Admin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger Diario": {
+      "main": [
+        [
+          {
+            "node": "Leer Pedidos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer Pedidos": {
+      "main": [
+        [
+          {
+            "node": "Calcular Metricas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calcular Metricas": {
+      "main": [
+        [
+          {
+            "node": "Guardar Reporte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar Reporte": {
+      "main": [
+        [
+          {
+            "node": "Enviar Reporte Admin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sin Stock": {
+      "main": [
+        [
+          {
+            "node": "Leer Sesion Agregar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pedido Cancelado Stock": {
+      "main": [
+        [
+          {
+            "node": "Router Comandos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar Menu": {
+      "main": [
+        [
+          {
+            "node": "Router Comandos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "28267730-354a-4fc3-a0fd-10659b727c76",
+  "meta": {
+    "instanceId": "25173077b340a84f0669b2e4655af327d8b9a27284a93b6b6ff2ba72e264c16f"
+  },
+  "nodeGroups": [],
+  "id": "vpX2c9YFG63DKGLR",
+  "tags": []
+}
